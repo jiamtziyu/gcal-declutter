@@ -1,10 +1,1 @@
-/* Help (?) button */
-header [aria-label="Support"],
-header [aria-label="Help"],
-[role="banner"] [aria-label="Support"],
-[role="banner"] [aria-label="Help"] { display: none !important; }
-
-/* Event left stripe: remove border and shadow stripe */
-[data-eventchip] { border-left: none !important; }
-[data-eventchip]::before { display: none !important; }
 .gcd-hide { display: none !important; }

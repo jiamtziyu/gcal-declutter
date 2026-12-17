@@ -1,60 +1,66 @@
 (() => {
   const HEADER_MAX_Y = 110; // px: top bar only
 
+  // Header controls we keep. A wrapper is only hidden if it holds none of these.
+  const KEEP = [
+    '[aria-label="Settings menu"]',
+    '[aria-label="View switcher"]',
+    'a[aria-label="Google apps"]',
+    'a[aria-label^="Google Account"]',
+    'button[aria-label="Search"]',
+  ].join(',');
+
   const inHeader = (el) => el.getBoundingClientRect().top < HEADER_MAX_Y;
 
-  function hideUpgrade() {
-    document.querySelectorAll('a, button, [role="button"]').forEach((el) => {
-      if (el.classList.contains('gcd-hide') || !inHeader(el)) return;
-      if (el.textContent.trim().toLowerCase() === 'upgrade') el.classList.add('gcd-hide');
-    });
-  }
-
-  function hideHelp() {
-    document.querySelectorAll('[aria-label="Support"], [aria-label="Help"]').forEach((el) => {
-      if (inHeader(el)) el.classList.add('gcd-hide');
-    });
-  }
-
-  // Hide the Calendar/Tasks toggle pair at the top right.
-  function hideTasksToggle() {
-    const tasks = [...document.querySelectorAll('[aria-label="Tasks"], [aria-label="Switch to Tasks"]')]
-      .find((el) => inHeader(el));
-    if (!tasks) return;
-    let target = tasks;
-    // climb to the group that holds both toggle buttons, stop before it holds other header items
-    while (target.parentElement && target.parentElement !== document.body) {
+  // Hide an element and the empty wrappers around it (they hold the margins that cause gaps).
+  function hideWithWrappers(el) {
+    let target = el;
+    while (target.parentElement && target.parentElement.tagName !== 'HEADER') {
       const p = target.parentElement;
-      const buttons = p.querySelectorAll('button, [role="button"], a');
-      if (buttons.length > 2 || !inHeader(p)) break;
+      if (p.querySelector(KEEP)) break;
       target = p;
     }
     target.classList.add('gcd-hide');
   }
 
-  // Hide the narrow coloured stripe at the left edge of each event chip.
+  function hideHeaderItems() {
+    // Help "?" button, Upgrade button, Calendar/Tasks toggle.
+    const sel = [
+      'button[aria-label="Support"]',
+      'button[aria-label="Switch to Tasks"]',
+      'button[aria-label="Switch to Calendar"]',
+      'button[aria-label="Upgrade"]',
+    ].join(',');
+    document.querySelectorAll(sel).forEach((el) => {
+      if (inHeader(el) && !el.closest('.gcd-hide')) hideWithWrappers(el);
+    });
+    // Fallback: any header button whose text is "Upgrade".
+    document.querySelectorAll('a, button, [role="button"]').forEach((el) => {
+      if (el.closest('.gcd-hide') || !inHeader(el)) return;
+      if (el.textContent.trim().toLowerCase() === 'upgrade') hideWithWrappers(el);
+    });
+  }
+
+  // Hide the narrow coloured stripe at the left edge of each event chip (nested 1-2 levels deep).
   function hideStripes() {
     document.querySelectorAll('[data-eventchip]').forEach((chip) => {
-      if (chip.dataset.gcdDone === String(chip.children.length)) return;
       const c = chip.getBoundingClientRect();
       if (!c.width || !c.height) return;
-      chip.querySelectorAll(':scope > *').forEach((child) => {
-        const r = child.getBoundingClientRect();
+      chip.querySelectorAll('div').forEach((el) => {
+        if (el.classList.contains('gcd-hide')) return;
+        const r = el.getBoundingClientRect();
         const atLeft = Math.abs(r.left - c.left) <= 2;
-        if (atLeft && r.width > 0 && r.width <= 8 && r.height >= c.height * 0.5) {
-          child.classList.add('gcd-hide');
+        if (atLeft && r.width > 0 && r.width <= 8 && r.height >= c.height * 0.5 && !el.textContent.trim()) {
+          el.classList.add('gcd-hide');
         }
       });
-      chip.dataset.gcdDone = String(chip.children.length);
     });
   }
 
   let queued = false;
   function run() {
     queued = false;
-    hideUpgrade();
-    hideHelp();
-    hideTasksToggle();
+    hideHeaderItems();
     hideStripes();
   }
   const schedule = () => {
