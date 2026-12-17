@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Calendar Declutter",
+  "version": "1.0.0",
+  "description": "Hides the Help button, Upgrade button, Tasks toggle and the left stripe on events in Google Calendar.",
+  "content_scripts": [
+    {
+      "matches": ["https://calendar.google.com/*"],
+      "css": ["declutter.css"],
+      "js": ["declutter.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
